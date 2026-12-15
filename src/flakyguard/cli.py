@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from importlib.metadata import PackageNotFoundError, version
+import xml.etree.ElementTree as ET
 
 from .core import analyze, parse_report
 
@@ -27,7 +29,9 @@ def main(argv: list[str] | None = None) -> int:
         metavar="N",
         help="show only the N highest flake scores (default: show all)",
     )
-    parser.add_argument("--json", action="store_true", help="output JSON instead of a table")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--csv", action="store_true", help="output all flaky tests as CSV")
+    output.add_argument("--json", action="store_true", help="output JSON instead of a table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
         "--sort", choices=("score", "name", "fails"), default="score",
@@ -39,12 +43,31 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     for path in args.reports:
-        results.extend(parse_report(path))
+        try:
+            results.extend(parse_report(path))
+        except FileNotFoundError:
+            print(f"error: report file not found: {path}", file=sys.stderr)
+            return 2
+        except IsADirectoryError:
+            print(f"error: report path is a directory, not a file: {path}", file=sys.stderr)
+            return 2
+        except ET.ParseError as exc:
+            print(f"error: could not parse XML report {path}: {exc}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(f"error: could not read report {path}: {exc.strerror or exc}", file=sys.stderr)
+            return 2
 
     report = analyze(results, min_runs=args.min_runs)
     flaky = [r for r in report if r["flaky"]]
 
-    if args.json:
+    if args.csv:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        fields = ("flake_score", "passes", "fails", "skips", "runs")
+        writer.writerow((*fields, "test"))
+        for row in flaky:
+            writer.writerow([row[field] for field in fields] + [row["name"]])
+    elif args.json:
         print(json.dumps({"flaky": flaky, "all": report}, indent=2))
     else:
         shown = flaky if args.top is None else flaky[: args.top]
