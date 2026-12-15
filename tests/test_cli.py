@@ -129,3 +129,34 @@ def test_equal_failure_counts_keep_score_order(monkeypatch, capsys):
     assert main(["report.xml", "--sort", "fails"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.split()[-1] for line in lines[1:3]] == ["beta", "alpha"]
+
+
+def test_directory_reads_only_immediate_xml_files(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    (tmp_path / "ignored.txt").write_text("not XML")
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    (nested / "bad.xml").write_text("not XML")
+    (tmp_path / "folder.xml").mkdir()
+    assert main([*paths, "--json"]) == 0
+    expected = json.loads(capsys.readouterr().out)
+    assert main([str(tmp_path), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_directory_and_explicit_file_count_individual_reports(tmp_path, capsys):
+    folder = tmp_path / "reports"
+    folder.mkdir()
+    write_reports(folder)
+    extra = tmp_path / "extra.xml"
+    extra.write_text(RUNS[0])
+    assert main([str(folder), str(extra), "--min-runs", "6"]) == 0
+    assert "across 5 report(s)" in capsys.readouterr().out
+
+
+def test_directory_without_xml_is_a_usage_error(tmp_path, capsys):
+    (tmp_path / "notes.txt").touch()
+    with pytest.raises(SystemExit) as exc:
+        main([str(tmp_path)])
+    assert exc.value.code == 2
+    assert f"No XML reports found in {tmp_path}" in capsys.readouterr().err

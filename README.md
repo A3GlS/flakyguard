@@ -68,6 +68,8 @@ Publish XML reports from each test job via the `PublishPipelineArtifact` task, d
 flakyguard reports/*.xml --fail-on-flaky
 ```
 
+You can also pass a directory, for example `flakyguard reports/`. Each `*.xml` file directly inside it counts as one run. Subdirectories are skipped. You can mix directories and individual report paths.
+
 ### JSON output
 
 ```bash
