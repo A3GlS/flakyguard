@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import sys
+import xml.etree.ElementTree as ET
 
 from .core import analyze, parse_report
 
@@ -35,7 +36,20 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     for path in args.reports:
-        results.extend(parse_report(path))
+        try:
+            results.extend(parse_report(path))
+        except FileNotFoundError:
+            print(f"error: report file not found: {path}", file=sys.stderr)
+            return 2
+        except IsADirectoryError:
+            print(f"error: report path is a directory, not a file: {path}", file=sys.stderr)
+            return 2
+        except ET.ParseError as exc:
+            print(f"error: could not parse XML report {path}: {exc}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(f"error: could not read report {path}: {exc.strerror or exc}", file=sys.stderr)
+            return 2
 
     report = analyze(results, min_runs=args.min_runs)
     flaky = [r for r in report if r["flaky"]]

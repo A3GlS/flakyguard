@@ -152,3 +152,25 @@ def test_csv_conflicts_with_json():
     with pytest.raises(SystemExit) as exc:
         main(["report.xml", "--json", "--csv"])
     assert exc.value.code == 2
+def test_missing_report_file_is_a_friendly_error(tmp_path, capsys):
+    missing = tmp_path / "nope.xml"
+    assert main([str(missing)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(missing) in captured.err
+
+
+def test_directory_as_report_is_a_friendly_error(tmp_path, capsys):
+    assert main([str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(tmp_path) in captured.err
+
+
+def test_malformed_xml_report_is_a_friendly_error(tmp_path, capsys):
+    bad = tmp_path / "bad.xml"
+    bad.write_text("this is not xml")
+    assert main([str(bad)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(bad) in captured.err
