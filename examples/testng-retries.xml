@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<testng-results>
+  <suite name="Shop"><test name="Checkout"><class name="CheckoutTest">
+    <test-method name="setUp" status="SKIP" is-config="true" retried="true"/>
+    <test-method name="pay" status="SKIP" retried="true" duration-ms="1500"/>
+    <test-method name="pay" status="PASS" duration-ms="500"/>
+    <test-method name="refund" status="SKIP" retried="true"/>
+    <test-method name="refund" status="FAIL"/>
+    <test-method name="cancel" status="SKIP" retried="false"/>
+    <test-method name="login" status="PASS"/>
+  </class></test></suite>
+</testng-results>

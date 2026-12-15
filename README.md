@@ -84,13 +84,20 @@ flakyguard reports/*.xml --json
 Flake score is the entropy of a test's pass/fail split: `0` means perfectly
 stable (always passes *or* always fails), `1` means a coin flip. Tests are
 only flagged flaky if they both passed and failed across at least `--min-runs`
-runs, so one bad deploy doesn't brand a test flaky forever.
+runs.
+
+For TestNG, each attempt counts as a run. A `SKIP` marked `retried="true"`
+counts as a failed attempt. Ordinary skips stay out of the score, and
+configuration methods are ignored. A failure followed by a successful retry
+scores 1.0, but still needs a third attempt to meet the default threshold.
+Try `flakyguard examples/testng-retries.xml --min-runs 2` to see `pay` flagged
+while `refund` (two failed attempts) stays off the list.
 
 ## Roadmap
 
 - [ ] Quarantine list export (TestNG suite XML / pytest markers)
 - [ ] Flakiness trend over time (is it getting worse?)
-- [ ] Retry-aware parsing (TestNG `retried` status)
+- [x] Retry-aware parsing (TestNG `retried` status)
 - [ ] GitHub Action wrapper
 - [ ] HTML report
 

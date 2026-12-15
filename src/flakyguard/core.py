@@ -51,9 +51,11 @@ def parse_testng_xml(path: str) -> list[TestResult]:
         if method.get("is-config") == "true":
             continue
         name = method.get("name", "unknown")
-        status = {"PASS": "passed", "FAIL": "failed", "SKIP": "skipped"}.get(
-            (method.get("status") or "").upper(), "skipped"
-        )
+        outcome = (method.get("status") or "").upper()
+        # TestNG reports unsuccessful attempts that will be retried as SKIP.
+        if outcome == "SKIP" and method.get("retried") == "true":
+            outcome = "FAIL"
+        status = {"PASS": "passed", "FAIL": "failed", "SKIP": "skipped"}.get(outcome, "skipped")
         try:
             duration = float(method.get("duration-ms", 0) or 0) / 1000.0
         except ValueError:
