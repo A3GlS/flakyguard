@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<testsuite name="suite">
+  <testcase classname="LoginTest" name="validLogin" time="0.5"/>
+  <testcase classname="LoginTest" name="validLoginTimesOut" time="1.2"></testcase>
+  <testcase classname="CheckoutTest" name="payWithSavedCard" time="2.0"/>
+</testsuite>
