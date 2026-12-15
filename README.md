@@ -49,6 +49,21 @@ Fail the build when flakiness crosses your line:
 ```bash
 flakyguard reports/*.xml --fail-on-flaky
 ```
+#### Jenkins
+
+Use `stash` / `unstash` (or `copyArtifacts`) to gather XML reports across runs into `reports/`, then run:
+
+```bash
+flakyguard reports/*.xml --fail-on-flaky
+```
+
+#### Azure DevOps
+
+Publish XML reports from each test job via the `PublishPipelineArtifact` task, download them into `reports/` in a downstream gate job, and run:
+
+```bash
+flakyguard reports/*.xml --fail-on-flaky
+```
 
 ### JSON output
 
@@ -84,6 +99,8 @@ runs, so one bad deploy doesn't brand a test flaky forever.
 Contributions welcome — especially new report formats and real-world report
 samples (anonymized). See [CONTRIBUTING.md](CONTRIBUTING.md). Issues labeled
 `good first issue` are a great place to start.
+
+
 
 ## License
 
