@@ -81,11 +81,12 @@ flakyguard reports/*.xml --json
 |---|---|
 | `--version` | Print the package version and exit without reading reports |
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
-| `--top N` | Select the N highest scores before sorting the table. JSON still includes all results. |
+| `--min-score SCORE` | Filter reports and the CI gate to scores at or above this value, from 0 to 1 (default 0). This also filters JSON’s `all` list. |
+| `--top N` | Select the N highest scores before sorting the table. Does not limit JSON or CSV. |
 | `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. JSON is unchanged. |
-| `--csv` | Export all flaky tests in descending score order, including a header. Cannot be combined with JSON. |
+| `--csv` | Export matching flaky tests in descending score order, including a header. Cannot be combined with JSON. |
 | `--json` | Machine-readable output |
-| `--fail-on-flaky` | Exit 1 if any flaky test is found |
+| `--fail-on-flaky` | Exit 1 if any flaky test meets the minimum score |
 
 ## How the score works
 
