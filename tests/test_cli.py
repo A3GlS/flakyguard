@@ -51,6 +51,15 @@ def write_reports(tmp_path):
     return paths
 
 
+def test_table_shows_average_seconds_without_changing_json(monkeypatch, capsys):
+    records = [TestResult("slow", "failed", 1.234)] + [TestResult("slow", "passed", 1.234)] * 2
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+    assert main(["report.xml"]) == 0
+    header, row = capsys.readouterr().out.splitlines()[:2]
+    assert header.index("AVG") == row.index("1.23s")
+    assert header.index("TEST") == row.index("slow")
+    assert main(["report.xml", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["flaky"][0]["avg_duration"] == 1.234
 def test_version_uses_package_metadata_without_reports(monkeypatch, capsys):
     monkeypatch.setattr("flakyguard.cli.version", lambda name: "2.3.4")
     with pytest.raises(SystemExit) as exc:

@@ -74,13 +74,14 @@ def main(argv: list[str] | None = None) -> int:
         if not flaky:
             print(f"No flaky tests found across {len(args.reports)} report(s).")
         else:
-            print(f"{'FLAKE':<7}{'PASS':<6}{'FAIL':<6}TEST")
+            print(f"{'FLAKE':<7}{'PASS':<6}{'FAIL':<6}{'AVG':<9}TEST")
             if args.sort == "name":
                 shown.sort(key=lambda row: row["name"])
             elif args.sort == "fails":
                 shown.sort(key=lambda row: row["fails"], reverse=True)
             for r in shown:
-                print(f"{r['flake_score']:<7}{r['passes']:<6}{r['fails']:<6}{r['name']}")
+                duration = f"{r['avg_duration']:.2f}s"
+                print(f"{r['flake_score']:<7}{r['passes']:<6}{r['fails']:<6}{duration:<9}{r['name']}")
             if len(shown) < len(flaky):
                 print(
                     f"\nShowing top {len(shown)} of {len(flaky)} flaky test(s) "
