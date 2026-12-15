@@ -28,11 +28,10 @@ flakyguard run1.xml run2.xml run3.xml run4.xml run5.xml
 ```
 
 ```
-FLAKE  PASS  FAIL  TEST
-0.971  3     2     LoginTest::validLoginTimesOut
-0.722  4     1     CheckoutTest::payWithSavedCard
+FLAKE  PASS  FAIL  AVG      TEST
+0.971  3     2     1.20s    LoginTest::validLoginTimesOut
 
-2 flaky test(s) out of 148 tracked.
+1 flaky test(s) out of 3 tracked.
 ```
 
 Works with reports from:
