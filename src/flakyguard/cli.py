@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import sys
+from pathlib import Path
 from importlib.metadata import PackageNotFoundError, version
 import xml.etree.ElementTree as ET
 
@@ -41,8 +42,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.top is not None and args.top < 1:
         parser.error("--top must be 1 or greater")
 
+    reports = []
+    for argument in args.reports:
+        directory = Path(argument)
+        if directory.is_dir():
+            files = sorted(path for path in directory.glob("*.xml") if path.is_file())
+            if not files:
+                parser.error(f"No XML reports found in {directory}")
+            reports.extend(str(path) for path in files)
+        else:
+            reports.append(argument)
+
     results = []
-    for path in args.reports:
+    for path in reports:
         try:
             results.extend(parse_report(path))
         except FileNotFoundError:
@@ -72,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         shown = flaky if args.top is None else flaky[: args.top]
         if not flaky:
-            print(f"No flaky tests found across {len(args.reports)} report(s).")
+            print(f"No flaky tests found across {len(reports)} report(s).")
         else:
             print(f"{'FLAKE':<7}{'PASS':<6}{'FAIL':<6}{'AVG':<9}TEST")
             if args.sort == "name":
