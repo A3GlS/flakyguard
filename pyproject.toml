@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flakyguard"
+version = "0.1.0"
+description = "Find flaky tests by comparing JUnit/TestNG XML reports from repeated CI runs"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+keywords = ["flaky-tests", "testng", "junit", "selenium", "qa", "ci"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Topic :: Software Development :: Testing",
+  "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+flakyguard = "flakyguard.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/karthik1219/flakyguard"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flakyguard"]
