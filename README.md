@@ -41,7 +41,10 @@ Works with reports from:
 - **JUnit / Surefire** (Maven, Gradle)
 - **pytest** (`--junitxml`)
 - **Jest, Go, .NET** and anything else emitting JUnit XML
+Show  the  10  highest-scoring  tests,  sorted  by  failure  count  (--sort  score|name|fails):
 
+    flakyguard  run1.xml  run2.xml  run3.xml  --top  10  --sort  fails
+  
 ### CI gate
 
 Fail the build when flakiness crosses your line:
@@ -84,6 +87,8 @@ flakyguard reports/*.xml --json
 ## How the score works
 
 Flake score is the entropy of a test's pass/fail split: `0` means perfectly
+
+
 stable (always passes *or* always fails), `1` means a coin flip. Tests are
 only flagged flaky if they both passed and failed across at least `--min-runs`
 runs.
