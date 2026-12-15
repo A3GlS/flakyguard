@@ -129,3 +129,27 @@ def test_equal_failure_counts_keep_score_order(monkeypatch, capsys):
     assert main(["report.xml", "--sort", "fails"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.split()[-1] for line in lines[1:3]] == ["beta", "alpha"]
+
+
+def test_missing_report_file_is_a_friendly_error(tmp_path, capsys):
+    missing = tmp_path / "nope.xml"
+    assert main([str(missing)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(missing) in captured.err
+
+
+def test_directory_as_report_is_a_friendly_error(tmp_path, capsys):
+    assert main([str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(tmp_path) in captured.err
+
+
+def test_malformed_xml_report_is_a_friendly_error(tmp_path, capsys):
+    bad = tmp_path / "bad.xml"
+    bad.write_text("this is not xml")
+    assert main([str(bad)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(bad) in captured.err
