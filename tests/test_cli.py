@@ -3,6 +3,7 @@ import json
 import pytest
 
 from flakyguard.cli import main
+from flakyguard.core import TestResult
 
 RUNS = [
     # run 1: coin fails, mostly passes
@@ -80,3 +81,51 @@ def test_top_zero_is_rejected(tmp_path, capsys):
         main([*paths, "--top", "0"])
     assert excinfo.value.code == 2
     assert "--top must be 1 or greater" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ([], ["beta", "gamma", "alpha"]),
+        (["--sort", "score"], ["beta", "gamma", "alpha"]),
+        (["--sort", "name"], ["alpha", "beta", "gamma"]),
+        (["--sort", "fails"], ["gamma", "beta", "alpha"]),
+    ],
+)
+def test_table_order(options, expected, monkeypatch, capsys):
+    records = [
+        TestResult(name, "failed" if i < fails else "passed")
+        for name, fails in [("alpha", 1), ("beta", 2), ("gamma", 3)]
+        for i in range(4)
+    ]
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+    assert main(["report.xml", "--fail-on-flaky", *options]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[-1] for line in lines[1:4]] == expected
+
+    assert main(["report.xml", "--json", *options]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert [row["name"] for row in result["flaky"]] == ["beta", "gamma", "alpha"]
+
+
+def test_top_selects_by_score_before_sorting(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    assert main([*paths, "--top", "1", "--sort", "fails", "--fail-on-flaky"]) == 1
+    out = capsys.readouterr().out
+    assert "S::coin" in out and "S::mostly" not in out
+    assert main([*paths, "--top", "1", "--sort", "fails", "--json"]) == 0
+    assert [r["name"] for r in json.loads(capsys.readouterr().out)["flaky"]] == [
+        "S::coin", "S::mostly"
+    ]
+
+
+def test_equal_failure_counts_keep_score_order(monkeypatch, capsys):
+    records = [
+        TestResult(name, "failed" if i == 0 else "passed")
+        for name, runs in [("alpha", 5), ("beta", 3)]
+        for i in range(runs)
+    ]
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+    assert main(["report.xml", "--sort", "fails"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[-1] for line in lines[1:3]] == ["beta", "alpha"]
