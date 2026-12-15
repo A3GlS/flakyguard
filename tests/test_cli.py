@@ -51,6 +51,14 @@ def write_reports(tmp_path):
     return paths
 
 
+def test_version_uses_package_metadata_without_reports(monkeypatch, capsys):
+    monkeypatch.setattr("flakyguard.cli.version", lambda name: "2.3.4")
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out == "flakyguard 2.3.4\n"
+
+
 def test_top_limits_table_rows(tmp_path, capsys):
     paths = write_reports(tmp_path)
     assert main([*paths, "--top", "1"]) == 0
