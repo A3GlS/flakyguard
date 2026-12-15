@@ -55,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     for path in reports:
-        try            results.extend(parse_report(path))
+        try:
+            results.extend(parse_report(path))
         except FileNotFoundError:
             print(f"error: report file not found: {path}", file=sys.stderr)
             return 2
