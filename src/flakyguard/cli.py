@@ -25,13 +25,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("reports", nargs="+", help="JUnit or TestNG XML report files, one per run")
     parser.add_argument("--min-runs", type=int, default=3, help="minimum runs before a test can be called flaky (default 3)")
     parser.add_argument(
+        "--min-score",
+        type=float,
+        default=0.0,
+        metavar="SCORE",
+        help="only report tests with a score at least SCORE (0 to 1, default 0)",
+    )
+    parser.add_argument(
         "--top",
         type=int,
         metavar="N",
         help="show only the N highest flake scores (default: show all)",
     )
     output = parser.add_mutually_exclusive_group()
-    output.add_argument("--csv", action="store_true", help="output all flaky tests as CSV")
+    output.add_argument("--csv", action="store_true", help="output matching flaky tests as CSV")
     output.add_argument("--json", action="store_true", help="output JSON instead of a table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
@@ -39,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
         help="table order: highest score (default), alphabetical name, or most failures",
     )
     args = parser.parse_args(argv)
+    if not 0 <= args.min_score <= 1:
+        parser.error("--min-score must be between 0 and 1")
     if args.top is not None and args.top < 1:
         parser.error("--top must be 1 or greater")
 
@@ -71,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     report = analyze(results, min_runs=args.min_runs)
-    flaky = [r for r in report if r["flaky"]]
+    matching = [r for r in report if r["flake_score"] >= args.min_score]
+    flaky = [r for r in matching if r["flaky"]]
 
     if args.csv:
         writer = csv.writer(sys.stdout, lineterminator="\n")
@@ -80,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         for row in flaky:
             writer.writerow([row[field] for field in fields] + [row["name"]])
     elif args.json:
-        print(json.dumps({"flaky": flaky, "all": report}, indent=2))
+        print(json.dumps({"flaky": flaky, "all": matching}, indent=2))
     else:
         shown = flaky if args.top is None else flaky[: args.top]
         if not flaky:

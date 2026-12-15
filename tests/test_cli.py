@@ -85,6 +85,65 @@ def test_default_shows_all_flaky_tests(tmp_path, capsys):
     assert "2 flaky test(s) out of 3 tracked." in out
 
 
+@pytest.mark.parametrize(
+    ("threshold", "expected"),
+    [
+        ("0", ["S::coin", "S::mostly"]),
+        ("0.5", ["S::coin", "S::mostly"]),
+        ("0.8113", ["S::coin", "S::mostly"]),
+        ("0.8114", ["S::coin"]),
+        ("1", ["S::coin"]),
+    ],
+)
+def test_min_score_filters_both_json_lists(tmp_path, capsys, threshold, expected):
+    paths = write_reports(tmp_path)
+    assert main([*paths, "--json"]) == 0
+    baseline = json.loads(capsys.readouterr().out)
+
+    assert main([*paths, "--json", "--min-score", threshold]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [row["name"] for row in payload["flaky"]] == expected
+    assert payload["all"] == [
+        row for row in baseline["all"] if row["flake_score"] >= float(threshold)
+    ]
+
+
+def test_min_score_filters_table_and_csv(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    args = [*paths, "--min-score", "0.9", "--top", "1", "--fail-on-flaky"]
+
+    assert main(args) == 1
+    out = capsys.readouterr().out
+    assert "S::coin" in out and "S::mostly" not in out
+    assert "1 flaky test(s) out of 3 tracked." in out
+
+    assert main([*args, "--csv"]) == 1
+    rows = list(csv.reader(capsys.readouterr().out.splitlines()))
+    assert [row[-1] for row in rows] == ["test", "S::coin"]
+
+
+def test_min_score_excludes_below_threshold_from_ci_gate(tmp_path, capsys):
+    paths = write_reports(tmp_path)[1:]
+    assert main([*paths, "--fail-on-flaky"]) == 1
+    capsys.readouterr()
+
+    assert main([*paths, "--fail-on-flaky", "--min-score", "1", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["flaky"] == []
+    assert payload["all"] == []
+
+
+@pytest.mark.parametrize("value", ["-0.1", "1.1", "nan", "inf", "-inf", "not-a-score"])
+def test_min_score_rejects_invalid_values(capsys, value):
+    with pytest.raises(SystemExit) as excinfo:
+        main(["report.xml", f"--min-score={value}"])
+    assert excinfo.value.code == 2
+    error = capsys.readouterr().err
+    assert "error:" in error and "--min-score" in error
+    if value != "not-a-score":
+        assert "between 0 and 1" in error
+
+
 def test_top_keeps_full_json_output(tmp_path, capsys):
     paths = write_reports(tmp_path)
     assert main([*paths, "--top", "1", "--json"]) == 0
