@@ -13,7 +13,10 @@ services, where a flaky suite means a missed release window.
 ## Install
 
 ```bash
-pip install flakyguard
+git clone https://github.com/karthik1219/flakyguard
+cd flakyguard
+pip install -e .
+flakyguard examples/run1.xml examples/run2.xml examples/run3.xml examples/run4.xml examples/run5.xml
 ```
 
 ## Usage
