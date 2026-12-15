@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from flakyguard.core import TestResult, analyze, flake_score, parse_junit_xml, parse_testng_xml
 
 JUNIT = """<?xml version="1.0"?>
@@ -37,6 +39,21 @@ def test_parse_testng_skips_config(tmp_path):
     results = parse_testng_xml(str(p))
     assert len(results) == 1
     assert results[0].name == "pay" and results[0].status == "passed"
+
+
+def test_testng_retries_count_attempts_without_promoting_ordinary_skips():
+    path = Path(__file__).parents[1] / "examples" / "testng-retries.xml"
+    results = parse_testng_xml(str(path))
+    rows = {r["name"]: r for r in analyze(results, min_runs=2)}
+    assert set(rows) == {"pay", "refund", "cancel", "login"}
+    pay = rows["pay"]
+    assert (pay["passes"], pay["fails"], pay["skips"]) == (1, 1, 0)
+    assert pay["flaky"] and pay["flake_score"] == 1.0
+    assert pay["avg_duration"] == 1.0
+    assert rows["refund"]["fails"] == 2 and not rows["refund"]["flaky"]
+    assert rows["cancel"]["skips"] == 1 and rows["cancel"]["runs"] == 0
+    assert rows["login"]["runs"] == 1 and not rows["login"]["flaky"]
+    assert not any(r["flaky"] for r in analyze(results))  # default minimum is three
 
 
 def test_flake_score():
