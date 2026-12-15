@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from importlib.metadata import PackageNotFoundError, version
 
 from .core import analyze, parse_report
 
@@ -12,6 +13,12 @@ def main(argv: list[str] | None = None) -> int:
         prog="flakyguard",
         description="Find flaky tests by comparing JUnit/TestNG XML reports from repeated runs.",
     )
+    try:
+        package_version = version("flakyguard")
+    except PackageNotFoundError:
+        from . import __version__ as package_version
+
+    parser.add_argument("--version", action="version", version=f"%(prog)s {package_version}")
     parser.add_argument("reports", nargs="+", help="JUnit or TestNG XML report files, one per run")
     parser.add_argument("--min-runs", type=int, default=3, help="minimum runs before a test can be called flaky (default 3)")
     parser.add_argument(

@@ -78,6 +78,7 @@ flakyguard reports/*.xml --json
 
 | Flag | Meaning |
 |---|---|
+| `--version` | Print the package version and exit without reading reports |
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
 | `--top N` | Select the N highest scores before sorting the table. JSON still includes all results. |
 | `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. JSON is unchanged. |
