@@ -14,9 +14,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("reports", nargs="+", help="JUnit or TestNG XML report files, one per run")
     parser.add_argument("--min-runs", type=int, default=3, help="minimum runs before a test can be called flaky (default 3)")
+    parser.add_argument(
+        "--top",
+        type=int,
+        metavar="N",
+        help="show only the N highest flake scores (default: show all)",
+    )
     parser.add_argument("--json", action="store_true", help="output JSON instead of a table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     args = parser.parse_args(argv)
+    if args.top is not None and args.top < 1:
+        parser.error("--top must be 1 or greater")
 
     results = []
     for path in args.reports:
@@ -28,13 +36,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({"flaky": flaky, "all": report}, indent=2))
     else:
+        shown = flaky if args.top is None else flaky[: args.top]
         if not flaky:
             print(f"No flaky tests found across {len(args.reports)} report(s).")
         else:
             print(f"{'FLAKE':<7}{'PASS':<6}{'FAIL':<6}TEST")
-            for r in flaky:
+            for r in shown:
                 print(f"{r['flake_score']:<7}{r['passes']:<6}{r['fails']:<6}{r['name']}")
-            print(f"\n{len(flaky)} flaky test(s) out of {len(report)} tracked.")
+            if len(shown) < len(flaky):
+                print(
+                    f"\nShowing top {len(shown)} of {len(flaky)} flaky test(s) "
+                    f"out of {len(report)} tracked."
+                )
+            else:
+                print(f"\n{len(flaky)} flaky test(s) out of {len(report)} tracked.")
 
     return 1 if (args.fail_on_flaky and flaky) else 0
 
