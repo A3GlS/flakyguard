@@ -28,11 +28,10 @@ flakyguard run1.xml run2.xml run3.xml run4.xml run5.xml
 ```
 
 ```
-FLAKE  PASS  FAIL  TEST
-0.971  3     2     LoginTest::validLoginTimesOut
-0.722  4     1     CheckoutTest::payWithSavedCard
+FLAKE  PASS  FAIL  AVG      TEST
+0.971  3     2     1.20s    LoginTest::validLoginTimesOut
 
-2 flaky test(s) out of 148 tracked.
+1 flaky test(s) out of 3 tracked.
 ```
 
 Works with reports from:
@@ -80,9 +79,11 @@ flakyguard reports/*.xml --json
 
 | Flag | Meaning |
 |---|---|
+| `--version` | Print the package version and exit without reading reports |
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
 | `--top N` | Select the N highest scores before sorting the table. JSON still includes all results. |
 | `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. JSON is unchanged. |
+| `--csv` | Export all flaky tests in descending score order, including a header. Cannot be combined with JSON. |
 | `--json` | Machine-readable output |
 | `--fail-on-flaky` | Exit 1 if any flaky test is found |
 

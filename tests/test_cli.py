@@ -1,3 +1,4 @@
+import csv
 import json
 
 import pytest
@@ -48,6 +49,23 @@ def write_reports(tmp_path):
         p.write_text(body)
         paths.append(str(p))
     return paths
+
+
+def test_table_shows_average_seconds_without_changing_json(monkeypatch, capsys):
+    records = [TestResult("slow", "failed", 1.234)] + [TestResult("slow", "passed", 1.234)] * 2
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+    assert main(["report.xml"]) == 0
+    header, row = capsys.readouterr().out.splitlines()[:2]
+    assert header.index("AVG") == row.index("1.23s")
+    assert header.index("TEST") == row.index("slow")
+    assert main(["report.xml", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["flaky"][0]["avg_duration"] == 1.234
+def test_version_uses_package_metadata_without_reports(monkeypatch, capsys):
+    monkeypatch.setattr("flakyguard.cli.version", lambda name: "2.3.4")
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out == "flakyguard 2.3.4\n"
 
 
 def test_top_limits_table_rows(tmp_path, capsys):
@@ -160,3 +178,45 @@ def test_directory_without_xml_is_a_usage_error(tmp_path, capsys):
         main([str(tmp_path)])
     assert exc.value.code == 2
     assert f"No XML reports found in {tmp_path}" in capsys.readouterr().err
+def test_csv_preserves_score_order_and_exit_code(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    for path in tmp_path.glob("*.xml"):
+        path.write_text(path.read_text().replace("coin", "coin,flip"))
+    assert main([*paths, "--csv", "--fail-on-flaky", "--top", "1"]) == 1
+    rows = list(csv.reader(capsys.readouterr().out.splitlines()))
+    assert rows[0] == ["flake_score", "passes", "fails", "skips", "runs", "test"]
+    assert rows[1] == ["1.0", "2", "2", "0", "4", "S::coin,flip"]
+    assert [row[-1] for row in rows[1:]] == ["S::coin,flip", "S::mostly"]
+
+
+def test_csv_empty_report_has_only_header(tmp_path, capsys):
+    assert main([write_reports(tmp_path)[0], "--csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["flake_score,passes,fails,skips,runs,test"]
+
+
+def test_csv_conflicts_with_json():
+    with pytest.raises(SystemExit) as exc:
+        main(["report.xml", "--json", "--csv"])
+    assert exc.value.code == 2
+def test_missing_report_file_is_a_friendly_error(tmp_path, capsys):
+    missing = tmp_path / "nope.xml"
+    assert main([str(missing)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(missing) in captured.err
+
+
+def test_directory_as_report_is_a_friendly_error(tmp_path, capsys):
+        with pytest.raises(SystemExit) as exc: main([str(tmp_path)])
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(tmp_path) in captured.err and exc.value.code == 2
+
+
+def test_malformed_xml_report_is_a_friendly_error(tmp_path, capsys):
+    bad = tmp_path / "bad.xml"
+    bad.write_text("this is not xml")
+    assert main([str(bad)]) == 2
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert str(bad) in captured.err
