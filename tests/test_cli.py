@@ -1,3 +1,4 @@
+import csv
 import json
 
 import pytest
@@ -131,6 +132,26 @@ def test_equal_failure_counts_keep_score_order(monkeypatch, capsys):
     assert [line.split()[-1] for line in lines[1:3]] == ["beta", "alpha"]
 
 
+def test_csv_preserves_score_order_and_exit_code(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    for path in tmp_path.glob("*.xml"):
+        path.write_text(path.read_text().replace("coin", "coin,flip"))
+    assert main([*paths, "--csv", "--fail-on-flaky", "--top", "1"]) == 1
+    rows = list(csv.reader(capsys.readouterr().out.splitlines()))
+    assert rows[0] == ["flake_score", "passes", "fails", "skips", "runs", "test"]
+    assert rows[1] == ["1.0", "2", "2", "0", "4", "S::coin,flip"]
+    assert [row[-1] for row in rows[1:]] == ["S::coin,flip", "S::mostly"]
+
+
+def test_csv_empty_report_has_only_header(tmp_path, capsys):
+    assert main([write_reports(tmp_path)[0], "--csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["flake_score,passes,fails,skips,runs,test"]
+
+
+def test_csv_conflicts_with_json():
+    with pytest.raises(SystemExit) as exc:
+        main(["report.xml", "--json", "--csv"])
+    assert exc.value.code == 2
 def test_missing_report_file_is_a_friendly_error(tmp_path, capsys):
     missing = tmp_path / "nope.xml"
     assert main([str(missing)]) == 2
