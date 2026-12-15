@@ -51,6 +51,35 @@ Fail the build when flakiness crosses your line:
 ```bash
 flakyguard reports/*.xml --fail-on-flaky
 ```
+#### GitHub Actions
+
+In the same workflow, have an existing `test` job run the tests repeatedly (for
+example, as a matrix). Upload one XML report per repetition (at least three), even when a test
+fails, as a uniquely named artifact such as `junit-1` or `junit-2`. Add this
+job under `jobs:` in a repository containing the FlakyGuard source:
+
+```yaml
+flaky-gate:
+  needs: test
+  if: ${{ !cancelled() }}
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with: { pattern: "junit-*", path: reports }
+    - run: python -m pip install .
+    - run: |
+        mapfile -d '' reports < <(find reports -type f -name '*.xml' -print0)
+        (( ${#reports[@]} >= 3 )) || { echo "Expected at least three XML reports" >&2; exit 1; }
+        flakyguard "${reports[@]}" --fail-on-flaky
+```
+
+The gate runs after failed tests too, fails if fewer than three reports are
+available, and exits nonzero when FlakyGuard finds a flaky test. It does not
+turn an upstream test failure into a success. Three reports are enough for the gate to
+run, but do not prove that every repetition uploaded a report. If every report
+is required, compare the number of XML files with the expected repetition count.
+
 #### Jenkins
 
 Use `stash` / `unstash` (or `copyArtifacts`) to gather XML reports across runs into `reports/`, then run:
