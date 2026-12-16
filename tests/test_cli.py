@@ -304,3 +304,31 @@ def test_malformed_xml_report_is_a_friendly_error(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "Traceback" not in captured.err
     assert str(bad) in captured.err
+
+
+def test_markdown_table_escapes_pipes_in_test_names(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    for path in tmp_path.glob("*.xml"):
+        path.write_text(path.read_text().replace("coin", "coin|flip"))
+    assert main([*paths, "--markdown", "--fail-on-flaky"]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "| Score | Pass | Fail | Avg duration | Test |"
+    assert lines[1] == "| ---: | ---: | ---: | ---: | --- |"
+    assert lines[2] == "| 1.0 | 2 | 2 | 0.00s | S::coin\\|flip |"
+    assert lines[3].endswith("| S::mostly |")
+    assert len(lines) == 4
+
+
+def test_markdown_empty_report_has_header_and_separator(tmp_path, capsys):
+    assert main([write_reports(tmp_path)[0], "--markdown"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "| Score | Pass | Fail | Avg duration | Test |",
+        "| ---: | ---: | ---: | ---: | --- |",
+    ]
+
+
+def test_markdown_conflicts_with_json_and_csv():
+    for other in ("--json", "--csv"):
+        with pytest.raises(SystemExit) as exc:
+            main(["report.xml", "--markdown", other])
+        assert exc.value.code == 2

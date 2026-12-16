@@ -12,6 +12,22 @@ from .core import analyze, parse_report
 from .html_report import render_report
 
 
+def render_markdown(flaky: list[dict]) -> str:
+    """Render flaky tests as a GitHub-flavored Markdown table."""
+    lines = [
+        "| Score | Pass | Fail | Avg duration | Test |",
+        "| ---: | ---: | ---: | ---: | --- |",
+    ]
+    for row in flaky:
+        name = str(row["name"]).replace("\\", "\\\\").replace("|", "\\|")
+        name = name.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+        lines.append(
+            f"| {row['flake_score']} | {row['passes']} | {row['fails']} "
+            f"| {row['avg_duration']:.2f}s | {name} |"
+        )
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="flakyguard",
@@ -42,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument("--csv", action="store_true", help="output matching flaky tests as CSV")
     output.add_argument("--html", type=Path, metavar="PATH", help="write a standalone HTML report")
     output.add_argument("--json", action="store_true", help="output JSON instead of a table")
+    output.add_argument("--markdown", action="store_true", help="output matching flaky tests as a Markdown table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
         "--sort", choices=("score", "name", "fails", "duration"), default="score",
@@ -91,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
         writer.writerow((*fields, "test"))
         for row in flaky:
             writer.writerow([row[field] for field in fields] + [row["name"]])
+    elif args.markdown:
+        print(render_markdown(flaky))
     elif args.json:
         print(json.dumps({"flaky": flaky, "all": matching}, indent=2))
     elif args.html is not None:

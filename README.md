@@ -114,6 +114,16 @@ You can also pass a directory, for example `flakyguard reports/`. Each `*.xml` f
 flakyguard reports/*.xml --json
 ```
 
+### Markdown output
+
+```bash
+flakyguard reports/*.xml --markdown
+```
+
+Prints a GitHub-flavored Markdown table (score, passes, fails, average
+duration, test) that can be pasted into a pull request comment. Pipes in
+test names are escaped.
+
 ### HTML report
 
 ```sh
@@ -131,11 +141,12 @@ external assets and includes every matching flaky test, highest score first.
 | `--version` | Print the package version and exit without reading reports |
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
 | `--min-score SCORE` | Filter reports and the CI gate to scores at or above this value, from 0 to 1 (default 0). This also filters JSON’s `all` list. |
-| `--top N` | Select the N highest scores before sorting the table. Does not limit JSON, CSV, or HTML. |
-| `--sort score\|name\|fails\|duration` | Table order by highest score (default), name A-Z, most failures, or slowest average duration. Ties retain score order. Exports are unchanged. |
-| `--csv` | Export matching flaky tests in descending score order, including a header. Mutually exclusive with JSON and HTML. |
-| `--html PATH` | Write a standalone HTML report, highest score first. Mutually exclusive with CSV and JSON. |
+| `--top N` | Select the N highest scores before sorting the table. Does not limit JSON, CSV, Markdown, or HTML. |
+| `--sort score\|name\|fails\|duration` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. Exports are unchanged. `duration` sorts slowest first. |
+| `--csv` | Export matching flaky tests in descending score order, including a header. Mutually exclusive with JSON, Markdown, and HTML. |
+| `--html PATH` | Write a standalone HTML report, highest score first. Mutually exclusive with CSV, JSON, and Markdown. |
 | `--json` | Machine-readable output |
+| `--markdown` | GitHub-flavored Markdown table for PR comments. Mutually exclusive with CSV, JSON, and HTML. |
 | `--fail-on-flaky` | Exit 1 if any flaky test meets the minimum score |
 
 ## How the score works
