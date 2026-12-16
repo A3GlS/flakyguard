@@ -9,6 +9,7 @@ from importlib.metadata import PackageNotFoundError, version
 import xml.etree.ElementTree as ET
 
 from .core import analyze, parse_report
+from .html_report import render_report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--csv", action="store_true", help="output matching flaky tests as CSV")
+    output.add_argument("--html", type=Path, metavar="PATH", help="write a standalone HTML report")
     output.add_argument("--json", action="store_true", help="output JSON instead of a table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
@@ -91,6 +93,12 @@ def main(argv: list[str] | None = None) -> int:
             writer.writerow([row[field] for field in fields] + [row["name"]])
     elif args.json:
         print(json.dumps({"flaky": flaky, "all": matching}, indent=2))
+    elif args.html is not None:
+        try:
+            args.html.write_text(render_report(flaky, len(reports)), encoding="utf-8")
+        except OSError as exc:
+            print(f"error: could not write HTML report {args.html}: {exc.strerror or exc}", file=sys.stderr)
+            return 2
     else:
         shown = flaky if args.top is None else flaky[: args.top]
         if not flaky:
