@@ -10,6 +10,15 @@ eating your team's trust in CI.
 Built by an SDET with 10+ years of Selenium/TestNG/Cucumber work in financial
 services, where a flaky suite means a missed release window.
 
+```
+$ flakyguard run1.xml run2.xml run3.xml run4.xml run5.xml
+
+FLAKE  PASS  FAIL  AVG      TEST
+0.971  3     2     1.20s    LoginTest::validLoginTimesOut
+
+1 flaky test(s) out of 3 tracked.
+```
+
 ## Install
 
 ```bash
@@ -22,6 +31,7 @@ flakyguard examples/run1.xml examples/run2.xml examples/run3.xml examples/run4.x
 ## Usage
 
 Point it at the report XML from several runs of the same suite:
+
 
 ```bash
 flakyguard run1.xml run2.xml run3.xml run4.xml run5.xml
@@ -150,14 +160,14 @@ while `refund` (two failed attempts) stays off the list.
 - [ ] Flakiness trend over time (is it getting worse?)
 - [x] Retry-aware parsing (TestNG `retried` status)
 - [ ] GitHub Action wrapper
-- [ ] HTML report
+- [x] HTML report
 
 ## Contributing
 
 Contributions welcome — especially new report formats and real-world report
 samples (anonymized). See [CONTRIBUTING.md](CONTRIBUTING.md). Issues labeled
 `good first issue` are a great place to start.
-
+Good-first-issues are open — please take one at a time so more people can contribute.
 
 
 ## License
