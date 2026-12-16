@@ -44,8 +44,8 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument("--json", action="store_true", help="output JSON instead of a table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
-        "--sort", choices=("score", "name", "fails"), default="score",
-        help="table order: highest score (default), alphabetical name, or most failures",
+        "--sort", choices=("score", "name", "fails", "duration"), default="score",
+        help="table order: highest score (default), alphabetical name, most failures, or slowest average duration",
     )
     args = parser.parse_args(argv)
     if not 0 <= args.min_score <= 1:
@@ -109,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
                 shown.sort(key=lambda row: row["name"])
             elif args.sort == "fails":
                 shown.sort(key=lambda row: row["fails"], reverse=True)
+            elif args.sort == "duration":
+                shown.sort(key=lambda row: row["avg_duration"], reverse=True)
             for r in shown:
                 duration = f"{r['avg_duration']:.2f}s"
                 print(f"{r['flake_score']:<7}{r['passes']:<6}{r['fails']:<6}{duration:<9}{r['name']}")

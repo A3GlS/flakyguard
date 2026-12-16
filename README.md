@@ -50,7 +50,7 @@ Works with reports from:
 - **JUnit / Surefire** (Maven, Gradle)
 - **pytest** (`--junitxml`)
 - **Jest, Go, .NET** and anything else emitting JUnit XML
-Show  the  10  highest-scoring  tests,  sorted  by  failure  count  (--sort  score|name|fails):
+Show  the  10  highest-scoring  tests,  sorted  by  failure  count  (--sort  score|name|fails|duration):
 
     flakyguard  run1.xml  run2.xml  run3.xml  --top  10  --sort  fails
   
@@ -132,7 +132,7 @@ external assets and includes every matching flaky test, highest score first.
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
 | `--min-score SCORE` | Filter reports and the CI gate to scores at or above this value, from 0 to 1 (default 0). This also filters JSON’s `all` list. |
 | `--top N` | Select the N highest scores before sorting the table. Does not limit JSON, CSV, or HTML. |
-| `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. Exports are unchanged. |
+| `--sort score\|name\|fails\|duration` | Table order by highest score (default), name A-Z, most failures, or slowest average duration. Ties retain score order. Exports are unchanged. |
 | `--csv` | Export matching flaky tests in descending score order, including a header. Mutually exclusive with JSON and HTML. |
 | `--html PATH` | Write a standalone HTML report, highest score first. Mutually exclusive with CSV and JSON. |
 | `--json` | Machine-readable output |

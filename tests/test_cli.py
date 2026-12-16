@@ -208,6 +208,31 @@ def test_equal_failure_counts_keep_score_order(monkeypatch, capsys):
     assert [line.split()[-1] for line in lines[1:3]] == ["beta", "alpha"]
 
 
+def test_sort_duration_orders_slowest_first_and_ties_by_score(monkeypatch, capsys):
+    records = [
+        # beta: score 1.0 (2 fails / 4 runs), avg_duration 1.5s
+        *[TestResult("beta", "failed" if i < 2 else "passed", 1.5) for i in range(4)],
+        # alpha: score ~0.9183 (2 fails / 3 runs), avg_duration 3.0s
+        *[TestResult("alpha", "failed" if i < 2 else "passed", 3.0) for i in range(3)],
+        # gamma: score ~0.8113 (1 fail / 4 runs), avg_duration 1.5s
+        *[TestResult("gamma", "failed" if i == 0 else "passed", 1.5) for i in range(4)],
+    ]
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+
+    assert main(["report.xml", "--sort", "duration"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[-1] for line in lines[1:4]] == ["alpha", "beta", "gamma"]
+
+    assert main(["report.xml", "--top", "2", "--sort", "duration"]) == 0
+    top_lines = capsys.readouterr().out.splitlines()
+    # --top 2 selects the two highest flake scores (beta=1.0, alpha=0.9183) before sorting by duration
+    assert [line.split()[-1] for line in top_lines[1:3]] == ["alpha", "beta"]
+
+    assert main(["report.xml", "--sort", "duration", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [row["name"] for row in payload["flaky"]] == ["beta", "alpha", "gamma"]
+
+
 def test_directory_reads_only_immediate_xml_files(tmp_path, capsys):
     paths = write_reports(tmp_path)
     (tmp_path / "ignored.txt").write_text("not XML")
