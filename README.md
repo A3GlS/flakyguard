@@ -104,6 +104,16 @@ You can also pass a directory, for example `flakyguard reports/`. Each `*.xml` f
 flakyguard reports/*.xml --json
 ```
 
+### HTML report
+
+```sh
+flakyguard reports/*.xml --html report.html
+```
+
+Open the report in a browser or keep the file as a CI artifact. It needs no
+external assets and includes every matching flaky test, highest score first.
+`--min-score` and `--fail-on-flaky` still apply.
+
 ### Options
 
 | Flag | Meaning |
@@ -111,9 +121,10 @@ flakyguard reports/*.xml --json
 | `--version` | Print the package version and exit without reading reports |
 | `--min-runs N` | Runs required before a test can be called flaky (default 3) |
 | `--min-score SCORE` | Filter reports and the CI gate to scores at or above this value, from 0 to 1 (default 0). This also filters JSON’s `all` list. |
-| `--top N` | Select the N highest scores before sorting the table. Does not limit JSON or CSV. |
-| `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. JSON is unchanged. |
-| `--csv` | Export matching flaky tests in descending score order, including a header. Cannot be combined with JSON. |
+| `--top N` | Select the N highest scores before sorting the table. Does not limit JSON, CSV, or HTML. |
+| `--sort score\|name\|fails` | Table order by highest score (default), name A-Z, or most failures. Ties retain score order. Exports are unchanged. |
+| `--csv` | Export matching flaky tests in descending score order, including a header. Mutually exclusive with JSON and HTML. |
+| `--html PATH` | Write a standalone HTML report, highest score first. Mutually exclusive with CSV and JSON. |
 | `--json` | Machine-readable output |
 | `--fail-on-flaky` | Exit 1 if any flaky test meets the minimum score |
 
