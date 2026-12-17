@@ -150,6 +150,7 @@ external assets and includes every matching flaky test, highest score first.
 | `--markdown` | GitHub-flavored Markdown table for PR comments. Mutually exclusive with CSV, JSON, and HTML. |
 | `--fail-on-flaky` | Exit 1 if any flaky test meets the minimum score |
 | `--max-flaky N` | Exit 1 if more than N flaky tests are found (CI flaky budget; N ≥ 0) |
+| `--show-all` | Table also lists stable tests, not only flaky ones |
 
 ## How the score works
 
