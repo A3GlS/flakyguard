@@ -68,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument("--markdown", action="store_true", help="output matching flaky tests as a Markdown table")
     parser.add_argument("--fail-on-flaky", action="store_true", help="exit 1 if any flaky test is found (for CI gates)")
     parser.add_argument(
+        "--max-flaky",
+        type=int,
+        default=None,
+        metavar="N",
+        help="exit 1 if more than N flaky tests are found (CI flaky budget)",
+    )
+    parser.add_argument(
         "--sort", choices=("score", "name", "fails", "duration"), default="score",
         help="table order: highest score (default), alphabetical name, most failures, or slowest average duration",
     )
@@ -78,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--min-fails must be 1 or greater")
     if args.top is not None and args.top < 1:
         parser.error("--top must be 1 or greater")
+    if args.max_flaky is not None and args.max_flaky < 0:
+        parser.error("--max-flaky must be 0 or greater")
+    if args.min_runs < 1:
+        parser.error("--min-runs must be 1 or greater")
 
     reports = []
     for argument in args.reports:
@@ -155,7 +166,15 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"\n{len(flaky)} flaky test(s) out of {len(report)} tracked.")
 
-    return 1 if (args.fail_on_flaky and flaky) else 0
+    if args.fail_on_flaky and flaky:
+        return 1
+    if args.max_flaky is not None and len(flaky) > args.max_flaky:
+        print(
+            f"error: {len(flaky)} flaky test(s) exceed --max-flaky budget of {args.max_flaky}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
