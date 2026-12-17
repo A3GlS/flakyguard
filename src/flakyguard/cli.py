@@ -49,6 +49,13 @@ def main(argv: list[str] | None = None) -> int:
         help="only report tests with a score at least SCORE (0 to 1, default 0)",
     )
     parser.add_argument(
+        "--min-fails",
+        type=int,
+        default=None,
+        metavar="N",
+        help="only report tests that failed at least N times",
+    )
+    parser.add_argument(
         "--top",
         type=int,
         metavar="N",
@@ -67,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not 0 <= args.min_score <= 1:
         parser.error("--min-score must be between 0 and 1")
+    if args.min_fails is not None and args.min_fails < 1:
+        parser.error("--min-fails must be 1 or greater")
     if args.top is not None and args.top < 1:
         parser.error("--top must be 1 or greater")
 
@@ -99,7 +108,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     report = analyze(results, min_runs=args.min_runs)
-    matching = [r for r in report if r["flake_score"] >= args.min_score]
+    matching = [
+        r
+        for r in report
+        if r["flake_score"] >= args.min_score
+        and (args.min_fails is None or r["fails"] >= args.min_fails)
+    ]
     flaky = [r for r in matching if r["flaky"]]
 
     if args.csv:

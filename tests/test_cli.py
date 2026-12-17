@@ -332,3 +332,60 @@ def test_markdown_conflicts_with_json_and_csv():
         with pytest.raises(SystemExit) as exc:
             main(["report.xml", "--markdown", other])
         assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "-5"])
+def test_min_fails_rejects_values_below_one(capsys, value):
+    with pytest.raises(SystemExit) as exc:
+        main(["report.xml", "--min-fails", value])
+    assert exc.value.code == 2
+    assert "--min-fails must be 1 or greater" in capsys.readouterr().err
+
+
+def test_min_fails_filters_table_json_csv_and_composes_with_min_score(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+
+    # Boundary: --min-fails 1 keeps both S::coin (2 fails) and S::mostly (1 fail), drops S::stable (0)
+    assert main([*paths, "--min-fails", "1", "--json"]) == 0
+    payload1 = json.loads(capsys.readouterr().out)
+    assert [r["name"] for r in payload1["flaky"]] == ["S::coin", "S::mostly"]
+    assert [r["name"] for r in payload1["all"]] == ["S::coin", "S::mostly"]
+
+    # Boundary: --min-fails 2 keeps only S::coin across table, JSON, and CSV
+    assert main([*paths, "--min-fails", "2", "--fail-on-flaky"]) == 1
+    table_out = capsys.readouterr().out
+    assert "S::coin" in table_out and "S::mostly" not in table_out
+    assert "1 flaky test(s) out of 3 tracked." in table_out
+
+    assert main([*paths, "--min-fails", "2", "--json"]) == 0
+    payload2 = json.loads(capsys.readouterr().out)
+    assert [r["name"] for r in payload2["flaky"]] == ["S::coin"]
+    assert [r["name"] for r in payload2["all"]] == ["S::coin"]
+
+    assert main([*paths, "--min-fails", "2", "--csv"]) == 0
+    csv_rows = list(csv.reader(capsys.readouterr().out.splitlines()))
+    assert [row[-1] for row in csv_rows] == ["test", "S::coin"]
+
+    # Boundary: --min-fails 3 excludes all tests and clears --fail-on-flaky
+    assert main([*paths, "--min-fails", "3", "--fail-on-flaky"]) == 0
+    assert "No flaky tests found across 4 report(s)." in capsys.readouterr().out
+
+
+def test_min_fails_composes_with_min_score(monkeypatch, capsys):
+    records = [
+        # alpha: 1 fail / 4 runs (score ~0.8113)
+        *[TestResult("alpha", "failed" if i == 0 else "passed") for i in range(4)],
+        # beta: 2 fails / 4 runs (score 1.0)
+        *[TestResult("beta", "failed" if i < 2 else "passed") for i in range(4)],
+        # gamma: 3 fails / 4 runs (score ~0.8113)
+        *[TestResult("gamma", "failed" if i < 3 else "passed") for i in range(4)],
+    ]
+    monkeypatch.setattr("flakyguard.cli.parse_report", lambda path: records)
+
+    assert main(["report.xml", "--min-fails", "2", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [r["name"] for r in payload["flaky"]] == ["beta", "gamma"]
+
+    assert main(["report.xml", "--min-fails", "2", "--min-score", "0.9", "--json"]) == 0
+    composed = json.loads(capsys.readouterr().out)
+    assert [r["name"] for r in composed["flaky"]] == ["beta"]
