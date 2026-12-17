@@ -403,3 +403,17 @@ def test_max_flaky_rejects_negative(tmp_path):
     paths = write_reports(tmp_path)
     with pytest.raises(SystemExit):
         main([*paths, "--max-flaky", "-1"])
+
+
+def test_show_all_lists_stable_tests(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    assert main([*paths, "--show-all"]) == 0
+    out = capsys.readouterr().out
+    assert "S::stable" in out
+    assert "2 flaky test(s) out of 3 tracked." in out
+
+
+def test_table_hides_stable_tests_by_default(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    assert main(paths) == 0
+    assert "S::stable" not in capsys.readouterr().out
