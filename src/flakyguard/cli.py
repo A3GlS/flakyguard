@@ -75,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
         help="exit 1 if more than N flaky tests are found (CI flaky budget)",
     )
     parser.add_argument(
+        "--show-all",
+        action="store_true",
+        help="table also lists stable tests, not only flaky ones",
+    )
+    parser.add_argument(
         "--sort", choices=("score", "name", "fails", "duration"), default="score",
         help="table order: highest score (default), alphabetical name, most failures, or slowest average duration",
     )
@@ -144,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: could not write HTML report {args.html}: {exc.strerror or exc}", file=sys.stderr)
             return 2
     else:
-        shown = flaky if args.top is None else flaky[: args.top]
-        if not flaky:
+        table_rows = matching if args.show_all else flaky
+        shown = table_rows if args.top is None else table_rows[: args.top]
+        if not table_rows:
             print(f"No flaky tests found across {len(reports)} report(s).")
         else:
             print(f"{'FLAKE':<7}{'PASS':<6}{'FAIL':<6}{'AVG':<9}TEST")
@@ -158,9 +164,10 @@ def main(argv: list[str] | None = None) -> int:
             for r in shown:
                 duration = f"{r['avg_duration']:.2f}s"
                 print(f"{r['flake_score']:<7}{r['passes']:<6}{r['fails']:<6}{duration:<9}{r['name']}")
-            if len(shown) < len(flaky):
+            if len(shown) < len(table_rows):
                 print(
-                    f"\nShowing top {len(shown)} of {len(flaky)} flaky test(s) "
+                    f"\nShowing top {len(shown)} of {len(table_rows)} "
+                    f"{'tracked' if args.show_all else 'flaky'} test(s) "
                     f"out of {len(report)} tracked."
                 )
             else:
