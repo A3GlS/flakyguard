@@ -389,3 +389,17 @@ def test_min_fails_composes_with_min_score(monkeypatch, capsys):
     assert main(["report.xml", "--min-fails", "2", "--min-score", "0.9", "--json"]) == 0
     composed = json.loads(capsys.readouterr().out)
     assert [r["name"] for r in composed["flaky"]] == ["beta"]
+
+
+def test_max_flaky_budget_gate(tmp_path, capsys):
+    paths = write_reports(tmp_path)
+    # Two flaky tests in the fixture: budget 2 passes, budget 1 fails.
+    assert main([*paths, "--max-flaky", "2"]) == 0
+    capsys.readouterr()
+    assert main([*paths, "--max-flaky", "1"]) == 1
+
+
+def test_max_flaky_rejects_negative(tmp_path):
+    paths = write_reports(tmp_path)
+    with pytest.raises(SystemExit):
+        main([*paths, "--max-flaky", "-1"])
