@@ -97,3 +97,57 @@ def test_analyze_flags_only_mixed_results():
     assert report["flaky"]["flaky"] is True
     assert report["stable"]["flaky"] is False
     assert report["broken"]["flaky"] is False  # always failing is broken, not flaky
+
+
+def test_parse_report_streams_large_junit_and_testng_reports(tmp_path, monkeypatch):
+    import xml.etree.ElementTree as ET
+    from flakyguard.core import parse_report
+
+    monkeypatch.setattr(
+        ET,
+        "parse",
+        lambda *a, **kw: (_ for _ in ()).throw(AssertionError("ET.parse must not be used")),
+    )
+
+    # Large JUnit XML report (>5000 testcases across multiple suites, multi-MB)
+    junit_path = tmp_path / "large-junit.xml"
+    with junit_path.open("w", encoding="utf-8") as fh:
+        fh.write('<?xml version="1.0"?>\n<testsuites>\n')
+        for s in range(5):
+            fh.write(f'  <testsuite name="suite-{s}">\n')
+            for i in range(1200):
+                idx = s * 1200 + i
+                if idx % 300 == 0:
+                    fh.write(
+                        f'    <testcase classname="S{s}" name="t{idx}" time="0.25">'
+                        f'<failure message="boom">{"x" * 256}</failure></testcase>\n'
+                    )
+                elif idx % 200 == 0:
+                    fh.write(
+                        f'    <testcase classname="S{s}" name="t{idx}" time="0.01"><skipped/></testcase>\n'
+                    )
+                else:
+                    fh.write(
+                        f'    <testcase classname="S{s}" name="t{idx}" time="0.05"/>\n'
+                    )
+            fh.write("  </testsuite>\n")
+        fh.write("</testsuites>\n")
+
+    junit_results = parse_report(str(junit_path))
+    assert len(junit_results) == 6000
+    assert junit_results[0].name == "S0::t0" and junit_results[0].status == "failed"
+    assert junit_results[1].name == "S0::t1" and junit_results[1].status == "passed"
+    assert junit_results[200].status == "skipped"
+
+    # Large TestNG XML report
+    testng_path = tmp_path / "large-testng.xml"
+    with testng_path.open("w", encoding="utf-8") as fh:
+        fh.write('<?xml version="1.0"?>\n<testng-results><suite name="S"><test name="T"><class name="C">\n')
+        for i in range(2500):
+            fh.write(f'  <test-method name="m{i}" status="PASS" duration-ms="10"/>\n')
+        fh.write('  <test-method name="cfg" status="PASS" is-config="true" duration-ms="5"/>\n')
+        fh.write("</class></test></suite></testng-results>\n")
+
+    testng_results = parse_report(str(testng_path))
+    assert len(testng_results) == 2500
+    assert testng_results[0].name == "C::m0" and testng_results[0].status == "passed"
