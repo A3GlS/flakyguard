@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import math
 import sys
 from pathlib import Path
@@ -29,6 +30,11 @@ def render_markdown(flaky: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def name_pattern(value: str) -> re.Pattern[str]:
+    try:
+        return re.compile(value)
+    except re.error as exc:
+        raise argparse.ArgumentTypeError(f"invalid regular expression: {exc}") from exc
 def render_ctrf(
     last_run: list[TestResult],
     matching: list[dict],
@@ -94,6 +100,14 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         metavar="N",
         help="only report tests that failed at least N times",
+    )
+    parser.add_argument(
+        "--include", type=name_pattern, metavar="REGEX",
+        help="only track tests whose full name matches REGEX",
+    )
+    parser.add_argument(
+        "--exclude", type=name_pattern, metavar="REGEX",
+        help="ignore tests whose full name matches REGEX",
     )
     parser.add_argument(
         "--top",
@@ -165,6 +179,13 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"error: could not read report {path}: {exc.strerror or exc}", file=sys.stderr)
             return 2
+
+    if args.include or args.exclude:
+        results = [
+            result for result in results
+            if (not args.include or args.include.search(result.name))
+            and (not args.exclude or not args.exclude.search(result.name))
+        ]
 
     report = analyze(results, min_runs=args.min_runs)
     matching = [
