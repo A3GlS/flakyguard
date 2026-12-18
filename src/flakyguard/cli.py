@@ -171,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     last_run = []
+    skipped_in_all: set[str] | None = None
     for path in reports:
         try:
             if path == "-":
@@ -181,10 +182,8 @@ def main(argv: list[str] | None = None) -> int:
                     with report_path.open("wb") as target:
                         copyfileobj(sys.stdin.buffer, target)
                     last_run = parse_report(str(report_path))
-                    results.extend(last_run)
             else:
                 last_run = parse_report(path)
-                results.extend(last_run)
         except FileNotFoundError:
             print(f"error: report file not found: {path}", file=sys.stderr)
             return 2
@@ -197,6 +196,12 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"error: could not read report {path}: {exc.strerror or exc}", file=sys.stderr)
             return 2
+        results.extend(last_run)
+        skipped = {result.name for result in last_run if result.status == "skipped"}
+        if skipped_in_all is None:
+            skipped_in_all = skipped
+        else:
+            skipped_in_all.intersection_update(skipped)
 
     if args.include or args.exclude:
         results = [
@@ -206,6 +211,12 @@ def main(argv: list[str] | None = None) -> int:
         ]
 
     report = analyze(results, min_runs=args.min_runs)
+    always_skipped = sorted(
+        row["name"] for row in report
+        if skipped_in_all and row["name"] in skipped_in_all and row["runs"] == 0
+    )
+    for name in always_skipped:
+        print(f"warning: {name!r} was skipped in all {len(reports)} reports", file=sys.stderr)
     matching = [
         r
         for r in report

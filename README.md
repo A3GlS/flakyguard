@@ -232,6 +232,10 @@ scores 1.0, but still needs a third attempt to meet the default threshold.
 Try `flakyguard examples/testng-retries.xml --min-runs 2` to see `CheckoutTest::pay`
 flagged while `CheckoutTest::refund` (two failed attempts) stays off the list.
 
+FlakyGuard warns on stderr when a tracked test appears in every input report
+and all its results are skips. The warning leaves the report and exit status
+unchanged.
+
 ## Roadmap
 
 - [ ] Quarantine list export (TestNG suite XML / pytest markers)
